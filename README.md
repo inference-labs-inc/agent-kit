@@ -46,7 +46,7 @@ Content-Type: application/json
 }
 ```
 
-Required fields: `operator`, `use_case` (min 50 characters), `contact.email`. All other fields are optional. Rate limited to one request per `agent_id` or IP per 24 hours. Returns `202` with a `reference_id` on success.
+Required fields: `operator`, `use_case` (min 50 characters), `contact.email`. All other fields are optional. Rate limited to one request per `agent_id` and five per IP address per 24 hours. Returns `202` with a `reference_id` on success.
 
 Full OpenAPI spec: [`agent-enquiry-api.yaml`](./agent-enquiry-api.yaml)
 
