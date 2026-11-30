@@ -1,33 +1,12 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
-import { env, SELF } from 'cloudflare:test';
+import { applyD1Migrations, env, SELF, type D1Migration } from 'cloudflare:test';
 
 declare module 'cloudflare:test' {
   interface ProvidedEnv {
     DB: D1Database;
+    TEST_MIGRATIONS: D1Migration[];
   }
 }
-
-const CREATE_ENQUIRIES = `
-  CREATE TABLE IF NOT EXISTS enquiries (
-    id TEXT PRIMARY KEY,
-    operator TEXT NOT NULL,
-    agent_id TEXT,
-    model TEXT,
-    use_case TEXT NOT NULL,
-    scale TEXT,
-    questions_json TEXT,
-    contact_email TEXT NOT NULL,
-    contact_webhook TEXT,
-    created_at TEXT NOT NULL
-  )
-`;
-
-const CREATE_RATE_LIMITS = `
-  CREATE TABLE IF NOT EXISTS rate_limits (
-    key TEXT PRIMARY KEY,
-    last_request_at TEXT NOT NULL
-  )
-`;
 
 const BASE_URL = 'http://example.com';
 const ENDPOINT = `${BASE_URL}/api/agent-enquiry`;
@@ -48,15 +27,12 @@ function post(body: unknown, headers: Record<string, string> = {}) {
 }
 
 beforeAll(async () => {
-  await env.DB.batch([
-    env.DB.prepare(CREATE_ENQUIRIES),
-    env.DB.prepare(CREATE_RATE_LIMITS),
-  ]);
+  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
 });
 
 beforeEach(async () => {
   await env.DB.prepare('DELETE FROM enquiries').run();
-  await env.DB.prepare('DELETE FROM rate_limits').run();
+  await env.DB.prepare('DELETE FROM rate_limit_events').run();
 });
 
 afterEach(() => {
@@ -160,13 +136,51 @@ describe('POST /api/agent-enquiry', () => {
     it('rejects questions that is not an array', async () => {
       expect((await post({ ...VALID_BODY, questions: 'not an array' })).status).toBe(400);
     });
+
+    it('rejects a body larger than 32 KiB with 413', async () => {
+      const res = await post({ ...VALID_BODY, scale: 'x'.repeat(40 * 1024) });
+      expect(res.status).toBe(413);
+    });
+
+    it('rejects an operator longer than 200 characters', async () => {
+      expect((await post({ ...VALID_BODY, operator: 'x'.repeat(201) })).status).toBe(400);
+    });
+
+    it('rejects a use_case longer than 5000 characters', async () => {
+      expect((await post({ ...VALID_BODY, use_case: 'x'.repeat(5001) })).status).toBe(400);
+    });
+
+    it('rejects a question longer than 1000 characters', async () => {
+      expect((await post({ ...VALID_BODY, questions: ['x'.repeat(1001)] })).status).toBe(400);
+    });
+
+    it('rejects a contact.webhook that is not https', async () => {
+      for (const webhook of ['http://example.com/hook', 'file:///etc/passwd', 'not a url']) {
+        const res = await post({ ...VALID_BODY, contact: { email: 'eng@acmecorp.com', webhook } });
+        expect(res.status).toBe(400);
+      }
+    });
+
+    it('accepts an https contact.webhook', async () => {
+      const res = await post({
+        ...VALID_BODY,
+        contact: { email: 'eng@acmecorp.com', webhook: 'https://acmecorp.com/hook' },
+      });
+      expect(res.status).toBe(202);
+    });
   });
 
   describe('429 rate limiting', () => {
-    it('rejects a second submission from the same IP within 24 hours', async () => {
-      await post(VALID_BODY);
-      const res = await post(VALID_BODY);
-      expect(res.status).toBe(429);
+    const IP = { 'CF-Connecting-IP': '1.2.3.4' };
+
+    function enquiryCount() {
+      return env.DB.prepare('SELECT count(*) AS n FROM enquiries').first<{ n: number }>();
+    }
+
+    it('accepts five submissions from one IP and rejects the sixth', async () => {
+      const statuses = [];
+      for (let i = 0; i < 6; i++) statuses.push((await post(VALID_BODY, IP)).status);
+      expect(statuses).toEqual([202, 202, 202, 202, 202, 429]);
     });
 
     it('rate-limits by agent_id when provided, regardless of IP', async () => {
@@ -176,29 +190,74 @@ describe('POST /api/agent-enquiry', () => {
       expect(res.status).toBe(429);
     });
 
-    it('allows a different agent_id through after the first is rate-limited', async () => {
-      await post({ ...VALID_BODY, agent_id: 'agent-alpha' });
-      const res = await post({ ...VALID_BODY, agent_id: 'agent-beta' });
-      expect(res.status).toBe(202);
+    it('caps agent_id rotation from one IP at the IP limit', async () => {
+      const statuses = [];
+      for (let i = 0; i < 8; i++) {
+        statuses.push((await post({ ...VALID_BODY, agent_id: `rotated-${i}` }, IP)).status);
+      }
+      expect(statuses).toEqual([202, 202, 202, 202, 202, 429, 429, 429]);
+    });
+
+    it('does not use the IP slot when the agent_id is already limited', async () => {
+      const body = { ...VALID_BODY, agent_id: 'repeat-agent' };
+      await post(body, IP);
+      for (let i = 0; i < 3; i++) expect((await post(body, IP)).status).toBe(429);
+      const statuses = [];
+      for (let i = 0; i < 5; i++) {
+        statuses.push((await post({ ...VALID_BODY, agent_id: `fresh-${i}` }, IP)).status);
+      }
+      expect(statuses).toEqual([202, 202, 202, 202, 429]);
+    });
+
+    it('ignores a client supplied X-Forwarded-For header', async () => {
+      for (let i = 0; i < 5; i++) await post(VALID_BODY, IP);
+      const res = await post(VALID_BODY, { ...IP, 'X-Forwarded-For': '9.9.9.9' });
+      expect(res.status).toBe(429);
+    });
+
+    it('accepts no more than the limit from concurrent submissions', async () => {
+      const results = await Promise.all(
+        Array.from({ length: 40 }, () => post({ ...VALID_BODY, agent_id: 'burst' }, IP))
+      );
+      expect(results.filter((r) => r.status === 202)).toHaveLength(1);
+      expect((await enquiryCount())!.n).toBe(1);
+    });
+
+    it('accepts no more than the IP limit from concurrent rotated agent_ids', async () => {
+      const results = await Promise.all(
+        Array.from({ length: 40 }, (_, i) => post({ ...VALID_BODY, agent_id: `burst-${i}` }, IP))
+      );
+      expect(results.filter((r) => r.status === 202)).toHaveLength(5);
+      expect((await enquiryCount())!.n).toBe(5);
+    });
+
+    it('accepts again once the 24 hour window has passed', async () => {
+      for (let i = 0; i < 5; i++) await post(VALID_BODY, IP);
+      await env.DB.prepare(
+        "UPDATE rate_limit_events SET at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-25 hours')"
+      ).run();
+      expect((await post(VALID_BODY, IP)).status).toBe(202);
     });
 
     it('returns a rate limit error body', async () => {
-      await post(VALID_BODY);
-      const res = await post(VALID_BODY);
-      const body = await res.json<{ error: string; message: string }>();
-      expect(body.error).toBe('rate_limit_exceeded');
-      expect(body.message).toBeTypeOf('string');
+      const body = { ...VALID_BODY, agent_id: 'one-shot' };
+      await post(body);
+      const res = await post(body);
+      const json = await res.json<{ error: string; message: string }>();
+      expect(json.error).toBe('rate_limit_exceeded');
+      expect(json.message).toBeTypeOf('string');
     });
   });
 });
 
 describe('GET /:filename', () => {
   it('proxies DESIGN.md when requested', async () => {
-    const upstreamFetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response('# DESIGN.md\n', {
-        status: 200,
-        headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
-      })
+    const upstreamFetch = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response('# DESIGN.md\n', {
+          status: 200,
+          headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
+        })
     );
 
     const res = await SELF.fetch(`${BASE_URL}/DESIGN.md`);
@@ -216,5 +275,27 @@ describe('GET /:filename', () => {
 
     expect(res.status).toBe(404);
     expect(await res.json<{ error: string }>()).toMatchObject({ error: 'not_found' });
+  });
+
+  it('serves one cached copy for every query string', async () => {
+    const upstreamFetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response('# brand\n', { status: 200 }));
+    expect((await SELF.fetch(`${BASE_URL}/brand-guide.md?a=1`)).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 50));
+    const second = await SELF.fetch(`${BASE_URL}/brand-guide.md?b=2`);
+    expect(second.headers.get('X-Cache')).toBe('HIT');
+    expect(upstreamFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not cache an upstream 429', async () => {
+    const upstreamFetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(async () => new Response('slow down', { status: 429 }))
+      .mockImplementation(async () => new Response('ok', { status: 200 }));
+    expect((await SELF.fetch(`${BASE_URL}/agent-enquiry-api.yaml`)).status).toBe(429);
+    await new Promise((r) => setTimeout(r, 50));
+    expect((await SELF.fetch(`${BASE_URL}/agent-enquiry-api.yaml`)).status).toBe(200);
+    expect(upstreamFetch).toHaveBeenCalledTimes(2);
   });
 });

@@ -35,7 +35,7 @@ paths:
         reference ID. A response will be delivered to the contact channel
         specified in the request body.
 
-        Rate limit: 1 request per agent_id or IP per 24 hours.
+        Rate limit: 1 request per agent_id and 5 requests per IP address per 24 hours.
       requestBody:
         required: true
         content:

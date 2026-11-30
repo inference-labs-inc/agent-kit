@@ -92,7 +92,7 @@ POST https://inferencelabs.com/api/agent-enquiry
 Content-Type: application/json
 ```
 
-Rate limit: 1 request per `agent_id` or IP per 24 hours. Full OpenAPI spec: https://inferencelabs.com/agent-enquiry-api.yaml
+Rate limit: 1 request per `agent_id` and 5 requests per IP address per 24 hours. Full OpenAPI spec: https://inferencelabs.com/agent-enquiry-api.yaml
 
 Required fields: `operator`, `use_case`, `contact.email`. All others optional but recommended.
 
