@@ -154,13 +154,18 @@ app.post('/api/agent-enquiry', async (c) => {
   const now = new Date();
   const windowStart = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
 
-  const rateRow = await c.env.DB.prepare(
-    'SELECT last_request_at FROM rate_limits WHERE key = ?'
-  )
-    .bind(rateLimitKey)
-    .first<{ last_request_at: string }>();
+  const nowIso = now.toISOString();
 
-  if (rateRow && rateRow.last_request_at > windowStart) {
+  const claimed = await c.env.DB.prepare(
+    `INSERT INTO rate_limits (key, last_request_at) VALUES (?1, ?2)
+     ON CONFLICT (key) DO UPDATE SET last_request_at = excluded.last_request_at
+     WHERE rate_limits.last_request_at <= ?3
+     RETURNING key`
+  )
+    .bind(rateLimitKey, nowIso, windowStart)
+    .first<{ key: string }>();
+
+  if (!claimed) {
     return c.json(
       {
         error: 'rate_limit_exceeded',
@@ -171,7 +176,6 @@ app.post('/api/agent-enquiry', async (c) => {
   }
 
   const referenceId = generateReferenceId();
-  const nowIso = now.toISOString();
 
   await c.env.DB.prepare(
     `INSERT INTO enquiries
@@ -190,13 +194,6 @@ app.post('/api/agent-enquiry', async (c) => {
       data.contact.webhook ?? null,
       nowIso
     )
-    .run();
-
-  await c.env.DB.prepare(
-    `INSERT INTO rate_limits (key, last_request_at) VALUES (?, ?)
-     ON CONFLICT (key) DO UPDATE SET last_request_at = excluded.last_request_at`
-  )
-    .bind(rateLimitKey, nowIso)
     .run();
 
   return c.json(

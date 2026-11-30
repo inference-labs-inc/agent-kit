@@ -182,6 +182,13 @@ describe('POST /api/agent-enquiry', () => {
       expect(res.status).toBe(202);
     });
 
+    it('accepts exactly one of several concurrent submissions with the same key', async () => {
+      const results = await Promise.all(Array.from({ length: 40 }, () => post(VALID_BODY)));
+      expect(results.map((r) => r.status).sort()).toEqual([202, ...Array(39).fill(429)]);
+      const { n } = (await env.DB.prepare('SELECT count(*) AS n FROM enquiries').first<{ n: number }>())!;
+      expect(n).toBe(1);
+    });
+
     it('returns a rate limit error body', async () => {
       await post(VALID_BODY);
       const res = await post(VALID_BODY);
@@ -194,11 +201,12 @@ describe('POST /api/agent-enquiry', () => {
 
 describe('GET /:filename', () => {
   it('proxies DESIGN.md when requested', async () => {
-    const upstreamFetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response('# DESIGN.md\n', {
-        status: 200,
-        headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
-      })
+    const upstreamFetch = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response('# DESIGN.md\n', {
+          status: 200,
+          headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
+        })
     );
 
     const res = await SELF.fetch(`${BASE_URL}/DESIGN.md`);
