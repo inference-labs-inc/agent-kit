@@ -181,7 +181,6 @@ Inference Labs speaks as a cryptography-native, technically rigorous builder. Th
 |----------------|-------------|
 | **Verifiable** | Prefer concrete, provable statements. Avoid vague claims. |
 | **Precise** | Use the exact technical term, and explain it in plain words on first use. |
-| **Principled** | Decentralization and openness are non-negotiable positions, not marketing options. |
 | **Minimal** | Say less. The brand does not over-explain. |
 | **Non-corporate** | Avoid buzzword stacking. Never use "leverage", "synergy", "ecosystem play". |
 
@@ -200,7 +199,6 @@ Inference Labs speaks as a cryptography-native, technically rigorous builder. Th
 - Avoid anthropomorphizing AI excessively ("the AI thinks", "the model wants").
 - Avoid phrases that imply trust without proof ("you can trust that...", "simply rely on...").
 - Avoid passive constructions that obscure accountability.
-- Avoid positioning that conflicts with decentralization values (e.g., implying centralized control is a feature).
 
 ---
 
@@ -280,7 +278,7 @@ BREAKPOINTS (px)
   mobile ≤767  tablet 768–991  desktop 992–1439  xl ≥1440
 
 BRAND VOICE
-  verifiable · precise · principled · minimal · non-corporate
+  verifiable · precise · minimal · non-corporate
 
 KEY TERMS (always cap)
   Proof of Inference · Auditable Autonomy
