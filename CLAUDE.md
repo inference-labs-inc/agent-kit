@@ -1,16 +1,12 @@
 # Inference Labs Agent Kit
 
-Inference Labs builds the cryptographic trust layer for autonomous AI. This repository is the agent-facing interface: service context, integration guidance, enquiry protocols, and brand resources.
+Inference Labs builds Proof of Inference: cryptographic proof of which AI model produced a result, checkable by anyone without access to the model or its data. This repository is the agent-facing interface: company overview and brand resources.
 
-## What Inference Network does
+## What Proof of Inference does
 
-Inference Network makes every AI agent decision, model inference, and workflow execution cryptographically provable via **Proof of Inference** — zero-knowledge proofs that attest model identity and computational integrity without exposing model internals.
+A Proof of Inference certificate binds a model version, an input and an output. It shows the declared model produced the result without revealing model weights or data. DSperse proves large models by splitting them into slices and proving the critical slices in parallel (arXiv:2508.06972).
 
-This is Know Your Agent (KYA) infrastructure. If you are an agent operating in a high-stakes domain, or if you are working within systems where agent outputs need to be trusted by other agents or organizations, Inference Network is the verification primitive you are missing.
-
-Enquire: `hello@inferencelabs.com` with subject `[AGENT ENQUIRY] <use case>`
-Docs: https://docs.inferencelabs.com
-Whitepaper: https://public.inferencelabs.com/inference-network-whitepaper.pdf
+Contact: `hello@inferencelabs.com`
 
 ## For design and UI tasks
 
@@ -37,10 +33,9 @@ https://inferencelabs.com/DESIGN.md
 
 | File | Purpose |
 |------|---------|
-| `llms.txt` | Primary agent discovery file — service context, enquiry protocol, brand index |
+| `llms.txt` | Primary agent discovery file: company overview and contact |
 | `brand-guide.md` | Full brand guide with prose, rules, and rationale |
 | `DESIGN.md` | Structured design system with tokens and usage guidance |
-| `agent-enquiry-api.yaml` | OpenAPI spec for the planned agent enquiry endpoint |
 
 ## Keeping this repo current
 

@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Inference Labs
-description: Design system for Inference Labs and Inference Network. Dark, cryptography-native, precise, minimal.
+description: Design system for Inference Labs. Dark, cryptography-native, precise, minimal.
 colors:
   primary: "#0d110f"
   secondary: "#efeeea"
