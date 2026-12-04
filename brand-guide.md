@@ -9,9 +9,9 @@
 | Property | Value |
 |----------|-------|
 | **Company name** | Inference Labs |
-| **Product name** | Inference Network |
+| **Core technology** | Proof of Inference |
 | **Tagline** | Auditable Autonomy |
-| **Aesthetic handle** | CLI-meets-cryptography; precise, verifiable, trustless |
+| **Aesthetic handle** | CLI-meets-cryptography; precise, verifiable, plain-spoken |
 | **Domain** | https://inferencelabs.com |
 | **Docs** | https://docs.inferencelabs.com |
 | **Brand kit (Notion)** | https://inferencelabs.notion.site/brandkit |
@@ -22,7 +22,7 @@ Empower the future of multi-agent systems by enabling verifiable, trustworthy, p
 
 ### Core concept
 
-Inference Labs built **Proof of Inference** — a cryptographic verification layer that makes every model inference, agent decision, and workflow execution mathematically provable. Model weights and biases remain private (veiled). Trust is replaced by proof.
+Inference Labs built **Proof of Inference** — a cryptographic verification layer that makes AI results provable: a certificate shows which model produced a result from which input. Model weights and biases remain private (veiled). Trust is replaced by proof.
 
 ---
 
@@ -180,7 +180,7 @@ Inference Labs speaks as a cryptography-native, technically rigorous builder. Th
 | Characteristic | In practice |
 |----------------|-------------|
 | **Verifiable** | Prefer concrete, provable statements. Avoid vague claims. |
-| **Precise** | Use exact technical terms. Don't soften jargon for the sake of accessibility. |
+| **Precise** | Use the exact technical term, and explain it in plain words on first use. |
 | **Principled** | Decentralization and openness are non-negotiable positions, not marketing options. |
 | **Minimal** | Say less. The brand does not over-explain. |
 | **Non-corporate** | Avoid buzzword stacking. Never use "leverage", "synergy", "ecosystem play". |
@@ -190,9 +190,8 @@ Inference Labs speaks as a cryptography-native, technically rigorous builder. Th
 - "Cryptographically verifiable" not "secure" (too vague)
 - "Proof of Inference" (always capitalized, treat as a proper noun)
 - "Auditable Autonomy" (always capitalized)
-- "Inference Network" (the product; capitalized)
-- "Autonometrics" (coined term; always capitalized)
-- "Sovereign Agents" / "Smart Agents" (capitalized)
+- "Proof of Inference certificate" (the record that ties a model version, input and output together)
+- "tamper-evident" (lowercase; never "tamper-proof")
 - "veiled model weights" (lowercase; describes the privacy technique)
 - ">>> inference labs" (CLI-style, lowercase with `>>>` prefix, for technical/developer contexts)
 
@@ -233,14 +232,10 @@ AI agents working on copy, documentation, or UI strings should use these terms c
 |------|-----------|--------|
 | **Proof of Inference** | Cryptographic proof that a model inference was executed correctly and authentically | Title Case |
 | **Auditable Autonomy** | The brand's core thesis: autonomous systems must be mathematically auditable | Title Case |
-| **Autonometrics** | Biometric-grade inference verification for autonomous agents; coined by Inference Labs | Title Case |
-| **Inference Network** | The main product — a verified, decentralized inference network | Title Case |
-| **Sovereign Agents** | Autonomous AI entities operated collectively, universally accessible | Title Case |
-| **Smart Agents** | Autonomous AI systems with context retention and memory | Title Case |
 | **zkML** | Zero-knowledge machine learning; the cryptographic technique underlying Proof of Inference | Lowercase acronym |
 | **veiled model weights** | Privacy technique that keeps model parameters hidden while still producing verifiable outputs | Lowercase |
-| **Bittensor** | The network Inference Labs' Subnet 2 is built on | Title Case |
-| **Subnet 2** | Inference Labs' marketplace for inference and compute verification on Bittensor | Title Case |
+| **Proof of Inference certificate** | The record that ties a model version, input and output together; checkable by anyone | Title Case |
+| **tamper-evident** | Changes to a record can be detected | Lowercase |
 
 ---
 
@@ -255,7 +250,6 @@ AI agents working on copy, documentation, or UI strings should use these terms c
 | GitHub | https://github.com/inference-labs-inc |
 | Whitepaper | https://public.inferencelabs.com/inference-network-whitepaper.pdf |
 | Media room | https://inferencelabs.com/media-room |
-| Subnet 2 | https://subnet2.inferencelabs.com |
 | **Brand kit (Notion)** | https://inferencelabs.notion.site/brandkit |
 | Logo guidelines (Notion) | https://inferencelabs.notion.site/Logo-2a126b0aa7b88142a1cbfb64baa54631 |
 | Typography guidelines (Notion) | https://inferencelabs.notion.site/Typography-2a126b0aa7b8817dae07fbbc76fea24e |
@@ -289,6 +283,5 @@ BRAND VOICE
   verifiable · precise · principled · minimal · non-corporate
 
 KEY TERMS (always cap)
-  Proof of Inference · Auditable Autonomy · Autonometrics
-  Inference Network · Sovereign Agents · Smart Agents
+  Proof of Inference · Auditable Autonomy
 ```

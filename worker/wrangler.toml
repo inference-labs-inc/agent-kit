@@ -4,7 +4,3 @@ compatibility_date = "2025-01-01"
 workers_dev = false
 preview_urls = false
 
-[[d1_databases]]
-binding = "DB"
-database_name = "agent-kit-db"
-database_id = "e983beb4-6dcd-4ade-b0e4-a06a2f91f36d"
